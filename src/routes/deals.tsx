@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { PRODUCT_MAP } from "@/lib/grocery/catalog";
 import { KIND_LABEL, formatMoney } from "@/lib/grocery/format";
-import { PROMOTIONS, WEEK_LABEL } from "@/lib/grocery/promotions";
+import { activePromotions } from "@/lib/grocery/promotions";
 import { STORES, STORE_MAP } from "@/lib/grocery/stores";
 import { dealComparison } from "@/lib/grocery/pricing";
 import { useGroceryStore } from "@/lib/grocery/store";
@@ -43,31 +43,27 @@ function DealsPage() {
   const [kind, setKind] = useState<string>("all");
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const deals = useMemo(() => {
-    return PROMOTIONS.filter((p) => {
-      if (store !== "all" && p.storeId !== store) return false;
-      if (kind !== "all" && p.kind !== kind) return false;
-      return true;
-    }).sort((a, b) => {
+  const current = activePromotions(ctx.now);
+  const deals = current
+    .filter((p) => (store === "all" || p.storeId === store) && (kind === "all" || p.kind === kind))
+    .sort((a, b) => {
       const ca = dealComparison(a, ctx);
       const cb = dealComparison(b, ctx);
       if (ca.beats !== cb.beats) return ca.beats ? -1 : 1;
       return cb.saveVsNext - ca.saveVsNext;
     });
-  }, [store, kind, ctx]);
 
-  const clipCount = PROMOTIONS.filter((p) => p.requiresClip && !clipped.includes(p.id)).length;
+  const clipCount = current.filter((p) => p.requiresClip && !clipped.includes(p.id)).length;
 
   return (
     <div className="space-y-6">
       <header className="space-y-2">
         <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
-          Circular week · {WEEK_LABEL}
+          St. Augustine Beach
         </p>
         <h1 className="font-display text-4xl font-medium tracking-tight">Deals, BOGOs, clips</h1>
         <p className="max-w-xl text-muted-foreground">
-          Publix BOGOs, Winn-Dixie on A1A, CVS ExtraBucks, Walgreens personal-care BOGOs, ABC spirits, Walmart rollbacks,
-          Target Circle, and Aldi produce.
+          Dated store offers appear here when verified.
           {clipCount > 0 ? ` ${clipCount} coupons still need a clip to count in the math.` : ""}
         </p>
       </header>
@@ -84,6 +80,11 @@ function DealsPage() {
       <FilterRow label="Deal type" value={kind} onChange={setKind} options={KIND_OPTIONS} />
 
       <div className="grid gap-3">
+        {deals.length === 0 && (
+          <p className="text-sm text-muted-foreground">
+            {current.length === 0 ? "No verified current offers." : "No current offers match these filters."}
+          </p>
+        )}
         {deals.map((promo) => {
           const product = PRODUCT_MAP[promo.productId];
           const cmp = dealComparison(promo, ctx);

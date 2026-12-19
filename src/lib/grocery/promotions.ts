@@ -1,13 +1,12 @@
 import type { Promotion } from "./types";
 
-/** Circular week: Thursday Sep 3 – Wednesday Sep 9, 2026 (today is Mon Sep 7). */
+/** Historical example circular, not verified current offers. */
 export const WEEK_START = "2026-09-03";
 export const WEEK_END = "2026-09-09";
-export const WEEK_LABEL = "Sep 3–9, 2026";
 export const TODAY = "2026-09-07";
 export const EXPIRY_ALERT_BY = "2026-09-10";
 
-export const PROMOTIONS: Promotion[] = [
+export const EXAMPLE_PROMOTIONS: Promotion[] = [
   // Publix BOGO week
   {
     id: "pub-straw-bogo",
@@ -695,6 +694,13 @@ export const PROMOTIONS: Promotion[] = [
   },
 ];
 
+// Populate only with confirmed store offers, never with the example circular.
+const PROMOTIONS: readonly Promotion[] = [];
+
+export function activePromotions(on = new Date()): Promotion[] {
+  return PROMOTIONS.filter((promo) => isPromoActive(promo, on));
+}
+
 export const PROMO_MAP: Record<string, Promotion> = Object.fromEntries(
   PROMOTIONS.map((p) => [p.id, p]),
 );
@@ -709,7 +715,18 @@ export function promosForStore(storeId: string): Promotion[] {
   return PROMOTIONS.filter((p) => p.storeId === storeId);
 }
 
+const marketDate = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/New_York",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+const isoDay = /^\d{4}-\d{2}-\d{2}$/;
+
 export function isPromoActive(promo: Promotion, on = new Date()): boolean {
-  const t = on.toISOString().slice(0, 10);
+  if (!isoDay.test(promo.startsOn) || !isoDay.test(promo.endsOn)) return false;
+  const parts = marketDate.formatToParts(on);
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((entry) => entry.type === type)?.value;
+  const t = `${part("year")}-${part("month")}-${part("day")}`;
   return t >= promo.startsOn && t <= promo.endsOn;
 }

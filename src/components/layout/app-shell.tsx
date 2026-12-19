@@ -16,7 +16,6 @@ import {
 } from "lucide-react";
 import { rehydrateGrocery, useGroceryStore } from "@/lib/grocery/store";
 import { rehydrateHouse } from "@/lib/grocery/house-store";
-import { WEEK_LABEL } from "@/lib/grocery/promotions";
 import { MARKET_ZIP } from "@/lib/grocery/types";
 import { LIVE_APP_URL, useShowLiveAppLink } from "@/lib/native";
 import { cn } from "@/lib/utils";
@@ -60,7 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link to="/" className="block">
               <div className="font-display text-xl font-semibold tracking-tight">Aisle Scout</div>
               <div className="mt-1 text-xs text-muted-foreground">
-                {MARKET_ZIP} · {WEEK_LABEL}
+                {MARKET_ZIP} · Price estimates
               </div>
             </Link>
             {showLiveLink ? (

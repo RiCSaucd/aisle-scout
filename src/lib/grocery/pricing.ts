@@ -1,5 +1,5 @@
 import { PRODUCT_MAP } from "./catalog";
-import { isPromoActive, PROMOTIONS } from "./promotions";
+import { activePromotions } from "./promotions";
 import { STORE_MAP } from "./stores";
 import type { Promotion, StoreId } from "./types";
 import { STORE_IDS } from "./types";
@@ -40,10 +40,8 @@ export function activePromo(
   storeId: StoreId,
   ctx: PriceContext,
 ): Promotion | undefined {
-  const now = ctx.now ?? new Date();
-  return PROMOTIONS.find((promo) => {
+  return activePromotions(ctx.now).find((promo) => {
     if (promo.productId !== productId || promo.storeId !== storeId) return false;
-    if (!isPromoActive(promo, now)) return false;
     if (promo.requiresClip && !ctx.clippedPromoIds.includes(promo.id)) return false;
     return true;
   });
