@@ -15,7 +15,6 @@ export function usePriceContext(): PriceContext {
       includeFar,
       includeFarms,
       organicOnly,
-      now: new Date("2026-09-07T12:00:00"),
     }),
     [overrides, clippedPromoIds, includeFar, includeFarms, organicOnly],
   );

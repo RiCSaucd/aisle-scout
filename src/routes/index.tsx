@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Leaf, Refrigerator, ScanBarcode, Ticket, TriangleAlert, Truck } from "lucide-react";
 import { PRODUCT_MAP } from "@/lib/grocery/catalog";
 import { catalogForPrefs } from "@/lib/grocery/organic";
-import { PROMOTIONS, WEEK_LABEL } from "@/lib/grocery/promotions";
+import { activePromotions } from "@/lib/grocery/promotions";
 import { expiryStatus } from "@/lib/grocery/shelf-life";
 import { cheapestStore, winCounts } from "@/lib/grocery/pricing";
 import { formatMoney } from "@/lib/grocery/format";
@@ -64,20 +64,20 @@ function Home() {
     return n + (best?.storeId === "aldi" ? 1 : 0);
   }, 0);
 
-  const bogoCount = PROMOTIONS.filter((p) => p.kind === "bogo").length;
+  const current = activePromotions(ctx.now);
+  const bogoCount = current.filter((p) => p.kind === "bogo" && p.storeId === "publix").length;
 
   return (
     <div className="space-y-8">
       <header className="space-y-3">
         <p className="text-sm font-medium text-muted-foreground">
-          {MARKET_ZIP} · St. Augustine Beach · {WEEK_LABEL}
+          {MARKET_ZIP} · St. Augustine Beach
         </p>
         <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
           Groceries, priced for the beach.
         </h1>
         <p className="max-w-xl text-base leading-relaxed text-muted-foreground">
-          Shop the 32080 book like Instacart — photos, a tap to add — then see who actually wins: Publix BOGO, Aldi
-          produce, Walmart rollback, or a farm stall.
+          Build a grocery list and compare estimated prices around 32080. Confirm prices in store.
         </p>
         {showLiveLink ? (
           <a
@@ -139,7 +139,7 @@ function Home() {
           </CardHeader>
           <CardContent>
             <p className="font-display text-3xl font-medium tabular-nums">{produceWins}</p>
-            <p className="mt-1 text-sm text-muted-foreground">of {produceItems.length} produce items this week</p>
+            <p className="mt-1 text-sm text-muted-foreground">of {produceItems.length} produce items compared</p>
           </CardContent>
         </Card>
         <Card>
@@ -148,7 +148,7 @@ function Home() {
           </CardHeader>
           <CardContent>
             <p className="font-display text-3xl font-medium tabular-nums">{bogoCount}</p>
-            <p className="mt-1 text-sm text-muted-foreground">active through Wednesday</p>
+            <p className="mt-1 text-sm text-muted-foreground">verified active offers</p>
           </CardContent>
         </Card>
       </section>
@@ -166,7 +166,7 @@ function Home() {
             <p className="text-sm text-muted-foreground">
               {bestPlan.vsMostExpensive > 0
                 ? `Saves ${formatMoney(bestPlan.vsMostExpensive)} versus shopping full price at the most expensive store.`
-                : "Prices are tight this week — still worth clipping the Publix BOGOs."}
+                : "No price difference found for this list."}
               {bestPlan.receivedExtra > 0
                 ? ` BOGO extras: ${bestPlan.receivedExtra} free units.`
                 : ""}
@@ -202,11 +202,14 @@ function Home() {
         <Card>
           <CardHeader className="flex flex-row items-center gap-2">
             <Ticket className="size-4 text-primary" />
-            <CardTitle>Hot promotions</CardTitle>
+            <CardTitle>Current offers</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            {PROMOTIONS.filter((p) => watched.includes(p.productId))
-              .concat(PROMOTIONS.filter((p) => !watched.includes(p.productId)))
+            {current.length === 0 && (
+              <p className="text-sm text-muted-foreground">No verified current offers.</p>
+            )}
+            {current.filter((p) => watched.includes(p.productId))
+              .concat(current.filter((p) => !watched.includes(p.productId)))
               .slice(0, 6)
               .map((promo) => {
               const product = PRODUCT_MAP[promo.productId];
